@@ -211,6 +211,13 @@ h1 span{display:block;color:#8056d9}
 .riwayat-head span{font-size:12px;color:#8984a5}
 .riwayat-score{font-weight:900;color:#8056d9;font-size:14px}
 
+/* ===== TAMBAHAN MODE DEMO ===== */
+.demo-btn{display:block;width:100%;margin-top:14px;padding:16px 18px;border:1px solid #d7e3f5;border-radius:21px;background:linear-gradient(145deg,#f4f8ff,#e8f1fb);color:#2f4f7a;text-align:center;font-weight:900;font-size:15px;transition:.2s;font-family:Nunito,sans-serif;cursor:pointer}
+.demo-btn:hover{transform:translateY(-3px);box-shadow:0 10px 22px #2f4f7a1a}
+.demo-btn small{display:block;font-size:11px;font-weight:700;color:#6b85a8;margin-top:4px}
+.demo-badge{display:inline-block;font-size:11px;font-weight:900;letter-spacing:.5px;background:#e8f1fb;color:#2f4f7a;padding:5px 12px;border-radius:20px;margin-left:8px}
+.demo-note{background:#f4f8ff;border-left:4px solid #6b85a8;border-radius:14px;padding:14px 16px;margin:12px 0;color:#2f4f7a;font-size:13px;line-height:1.6}
+
 @media(max-width:1100px){.page{grid-template-columns:1fr 1.05fr;padding:45px 6%}.right{display:none}}
 @media(max-width:650px){
 .page{display:flex;flex-direction:column;gap:28px;padding:35px 20px}
@@ -282,6 +289,10 @@ h1{font-size:45px}
 <div class="arrow">➜</div>
 </button>
 </div>
+<button type="button" class="demo-btn" onclick="openDemo()">
+🌐 Coba Demo untuk Umum
+<small>Kerjakan kuis &amp; lihat nilai tanpa menyimpan data</small>
+</button>
 <div class="register">Guru belum punya akun?<button type="button" onclick="openRegister()">Daftar sekarang</button></div>
 </section>
 
@@ -365,6 +376,15 @@ const $=id=>document.getElementById(id);
 let mode='login';
 let profile=null;
 let student=null;
+
+/* ===== FLAG MODE DEMO ===== */
+const demo={
+  aktif:false,
+  nama:'Pengunjung Demo',
+  jawabanKuis:null,
+  skorTerakhir:null
+};
+window.demo=demo;
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({
 '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -514,6 +534,9 @@ else teacherDashboard();
 window.logout=async()=>{
 hentikanMonitor();
 hentikanTimer();
+demo.aktif=false;
+demo.jawabanKuis=null;
+demo.skorTerakhir=null;
 if(auth.currentUser)await signOut(auth);
 profile=null;student=null;
 $('app').classList.remove('show');
@@ -523,8 +546,7 @@ $('landing').style.display='block';
 function item(title,body){
 return `<article class="item"><h3>${esc(title||'Kelas')}</h3>${body}</article>`;
 }
-
-/* ================= ADMIN ================= */
+  /* ================= ADMIN ================= */
 
 async function adminDashboard(){
 $('content').innerHTML=`
@@ -665,10 +687,43 @@ window.teacherDeleteClass=async id=>{
 if(!confirm('Hapus kelas ini?'))return;
 try{await deleteDoc(doc(db,'classes',id));await loadClasses();}catch(e){alert(errText(e));}
 };
+
+/* ================= MODE DEMO (UMUM) ================= */
+
+window.openDemo=()=>{
+  demo.aktif=true;
+  demo.jawabanKuis=null;
+  demo.skorTerakhir=null;
+  profile=null;
+  student=null;
+  renderDemo();
+};
+
+function renderDemo(){
+  showShell('Pengunjung Demo · Mode Demo');
+  $('content').innerHTML=`
+  <section class="panel">
+    <h2>Halo, Pengunjung Demo! 👋 <span class="demo-badge">Mode Demo</span></h2>
+    <p class="muted">Kamu sedang menjelajahi MATHIC dalam <strong>Mode Demo</strong>. Semua jawaban &amp; nilai <strong>tidak disimpan</strong>.</p>
+    <div class="demo-note">🧪 Mode ini untuk mencoba materi, latihan, dan kuis. Setelah keluar, data demo akan hilang.</div>
+  </section>
+  <section class="panel">
+    <h2>Ruang Belajar</h2>
+    <p class="muted">Pilih menu yang ingin kamu buka.</p>
+    <div class="student-menu">
+      <button type="button" id="btnMateri" onclick="studentTab('materi')">📚 Materi</button>
+      <button type="button" id="btnLab" onclick="studentTab('lab')">🎲 Lab</button>
+      <button type="button" id="btnLatihan" onclick="studentTab('latihan')">📝 Latihan</button>
+      <button type="button" id="btnKuis" onclick="studentTab('kuis')">📋 Kuis</button>
+    </div>
+    <div id="studentSection" class="student-content"></div>
+  </section>`;
+}
   /* ================= MURID ================= */
 
 async function renderStudent(){
 showShell(student.nama+' · Murid · Kelas '+student.kode);
+demo.aktif=false;
 sessionStorage.setItem('studentInfo', JSON.stringify({
   studentNama: student.nama,
   studentKode: student.kode,
@@ -741,7 +796,8 @@ section.innerHTML=`
 <iframe src="materi.html?tab=${encodeURIComponent(tab)}" title="Materi"></iframe>
 </div>`;
 };
-/* ================= LATIHAN (PG) — REVISI PECAHAN VERTIKAL ================= */
+
+/* ================= LATIHAN (PG) ================= */
 
 const latihanData={
 pg:[
@@ -756,9 +812,11 @@ pg:[
 
 window.renderLatihanMenu=()=>{
 const section=$('studentSection');
+const noteDemo = demo.aktif ? `<div class="demo-note">🧪 Mode Demo: latihan &amp; pembahasan bisa dicoba bebas, tidak ada data yang disimpan.</div>` : '';
 section.innerHTML=`<div class="practice-area">
-<h3>Latihan Pilihan Ganda</h3>
+<h3>Latihan Pilihan Ganda ${demo.aktif?'<span class="demo-badge">Demo</span>':''}</h3>
 <p class="muted">Latihan ini tidak dinilai. Setelah selesai, kamu bisa melihat pembahasan tiap soal.</p>
+${noteDemo}
 <div id="latihanQuestions"></div>
 <div style="display:flex;gap:10px;flex-wrap:wrap">
 <button class="practice-btn" id="latihanCheck" disabled onclick="periksaLatihan()">Selesai & Lihat Pembahasan</button>
@@ -805,8 +863,7 @@ result.scrollIntoView({behavior:'smooth',block:'start'});
 $('latihanCheck').disabled=true;
 renderKaTeX(result);
 };
-
-/* ================= KUIS — DATA & HELPER ================= */
+  /* ================= KUIS — DATA & HELPER ================= */
 
 const kuisData={
 match:[
@@ -985,40 +1042,73 @@ renderKuisSoal();
 simpanProgresLive();
 };
 
+/* ===== SIMPAN PROGRES — DEMO-AWARE ===== */
 async function simpanProgresLive(isMulai=false){
-if(!kuisState || !student) return;
-try{
-const docId=`${student.kode}_${student.nama.replace(/\s+/g,'_')}`;
-let ownerUid=student.data.ownerUid;
-if(!ownerUid){
-const cd=await getDoc(doc(db,'classes',student.id));
-if(cd.exists()) ownerUid=cd.data().ownerUid;
-}
-const s=hitungSkorSementara();
-const total=kuisState.soal.length;
-const data={
-studentNama:student.nama,
-studentKode:student.kode,
-classId:student.id,
-classOwnerUid:ownerUid,
-jawabanKuis:kuisState.jawaban,
-currentIndex:kuisState.index,
-totalSoal:total,
-selesaiKuis:false,
-skorMatch:s.skorMatch,skorDrag:s.skorDrag,
-benarMatch:s.benarMatch,benarDrag:s.benarDrag,
-updatedAt:serverTimestamp()
-};
-if(isMulai){
-data.startedAt=serverTimestamp();
-data.kuisDurasiMenit=KUIS_DURASI_MENIT;
-}
-await setDoc(doc(db,'progres_soal',docId),data,{merge:true});
-}catch(e){ console.error('Gagal simpan live:',e); }
+  // Di mode demo: JANGAN pernah menulis ke Firebase
+  if(demo.aktif) return;
+
+  if(!kuisState || !student) return;
+  try{
+    const docId=`${student.kode}_${student.nama.replace(/\s+/g,'_')}`;
+    let ownerUid=student.data.ownerUid;
+    if(!ownerUid){
+      const cd=await getDoc(doc(db,'classes',student.id));
+      if(cd.exists()) ownerUid=cd.data().ownerUid;
+    }
+    const s=hitungSkorSementara();
+    const total=kuisState.soal.length;
+    const data={
+      studentNama:student.nama,
+      studentKode:student.kode,
+      classId:student.id,
+      classOwnerUid:ownerUid,
+      jawabanKuis:kuisState.jawaban,
+      currentIndex:kuisState.index,
+      totalSoal:total,
+      selesaiKuis:false,
+      skorMatch:s.skorMatch,skorDrag:s.skorDrag,
+      benarMatch:s.benarMatch,benarDrag:s.benarDrag,
+      updatedAt:serverTimestamp()
+    };
+    if(isMulai){
+      data.startedAt=serverTimestamp();
+      data.kuisDurasiMenit=KUIS_DURASI_MENIT;
+    }
+    await setDoc(doc(db,'progres_soal',docId),data,{merge:true});
+  }catch(e){ console.error('Gagal simpan live:',e); }
 }
   window.renderKuisMenu=async()=>{
 const section=$('studentSection');
 
+/* =========================================================
+   MODE DEMO — tidak menyimpan, tampilkan menu khusus demo
+   ========================================================= */
+if(demo.aktif){
+  section.innerHTML=`<div class="practice-area">
+  <h3>Kuis Peluang <span class="demo-badge">Demo</span></h3>
+  <div class="demo-note">
+    🧪 <strong>Mode Demo:</strong> kamu bisa mengerjakan kuis lengkap (15 soal, 45 menit).
+    Skor Match + Drag muncul setelah dikumpulkan. Uraian tidak dinilai di mode demo.
+    <strong>Semua jawaban tidak disimpan.</strong>
+  </div>
+  <div class="kuis-summary">
+    <strong>📋 Info Kuis:</strong>
+    <p style="margin-top:8px">• 5 soal menjodohkan</p>
+    <p>• 5 soal drag</p>
+    <p>• 5 soal uraian (tidak dinilai di demo)</p>
+    <p>• Waktu: ${KUIS_DURASI_MENIT} menit</p>
+  </div>
+  <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+    <button class="practice-btn" onclick="mulaiKuis()">▶ Mulai Kuis Demo</button>
+  </div>
+  </div>`;
+  renderKaTeX(section);
+  return;
+}
+
+/* =========================================================
+   MODE MURID — alur normal (sama seperti sebelumnya)
+   ========================================================= */
 let prevDoc=null;
 try{
 const docId=`${student.kode}_${student.nama.replace(/\s+/g,'_')}`;
@@ -1201,8 +1291,7 @@ section.innerHTML=`<div class="practice-area"><h3>📜 Riwayat Nilai Kuis</h3><d
 renderKaTeX(section);
 }
 };
-
-function buildKuisSoal(){
+  function buildKuisSoal(){
 const soal=[];
 kuisData.match.forEach((m,i)=>soal.push({jenis:'match',idx:i,konteks:m.konteks,pasangan:m.pasangan,pembahasan:m.pembahasan}));
 kuisData.drag.forEach((d,i)=>soal.push({jenis:'drag',idx:i,q:d.q,choices:d.choices,choicesPlain:d.choicesPlain,answer:d.answer,answerPlain:d.answerPlain,pembahasan:d.pembahasan}));
@@ -1228,11 +1317,12 @@ const pairs=s.choices.map((c,ci)=>({latex:c,plain:s.choicesPlain[ci]}));
 kuisState.dragChoicesShuffled[s.idx]=shuffle(pairs);
 });
 renderKuisSoal();
-simpanProgresLive(true);
+if(!demo.aktif){ simpanProgresLive(true); }
 mulaiTimer();
 };
 
 window.lanjutkanKuis=async()=>{
+if(demo.aktif){ mulaiKuis(); return; }
 try{
 const docId=`${student.kode}_${student.nama.replace(/\s+/g,'_')}`;
 const d=await getDoc(doc(db,'progres_soal',docId));
@@ -1296,6 +1386,7 @@ const s=kuisState.soal[kuisState.index];
 const total=kuisState.soal.length;
 const nomor=kuisState.index+1;
 const persen=Math.round(nomor/total*100);
+const badgeDemo = demo.aktif ? '<span class="demo-badge">Demo</span>' : '';
 
 let bodyHTML='';
 if(s.jenis==='match'){
@@ -1347,7 +1438,7 @@ const section=$('studentSection');
 section.innerHTML=`<div class="practice-area">
 <div class="kuis-header">
 <div class="kuis-progress">
-<div class="kuis-progress-text">Soal ${nomor} dari ${total} · ${s.jenis.toUpperCase()}</div>
+<div class="kuis-progress-text">Soal ${nomor} dari ${total} · ${s.jenis.toUpperCase()} ${badgeDemo}</div>
 <div class="kuis-progress-bar"><div class="kuis-progress-fill" style="width:${persen}%"></div></div>
 </div>
 <div class="kuis-timer" id="kuisTimer">⏰ --:--</div>
@@ -1360,7 +1451,7 @@ ${bodyHTML}
 <button class="practice-btn secondary" onclick="kuisPrev()" ${kuisState.index===0?'disabled':''}>← Sebelumnya</button>
 <button class="practice-btn" onclick="kuisNext()" id="kuisNextBtn">${kuisState.index===total-1?'Kumpulkan Kuis':'Berikutnya →'}</button>
 </div>
-<p class="muted" style="margin-top:12px;font-size:12px">Jawaban tersimpan otomatis. Waktu total ${KUIS_DURASI_MENIT} menit untuk seluruh kuis.</p>
+<p class="muted" style="margin-top:12px;font-size:12px">${demo.aktif?'Mode Demo: jawaban tidak disimpan.':'Jawaban tersimpan otomatis.'} Waktu total ${KUIS_DURASI_MENIT} menit untuk seluruh kuis.</p>
 </div>`;
 renderKaTeX(section);
 
@@ -1544,6 +1635,36 @@ const s=hitungSkorSementara();
 const skorUraian=0;
 const skorTotal=s.skorMatch+s.skorDrag+skorUraian;
 
+/* =========================================================
+   MODE DEMO — skor tampil di layar, TIDAK disimpan ke Firebase
+   ========================================================= */
+if(demo.aktif){
+  demo.jawabanKuis = JSON.parse(JSON.stringify(kuisState.jawaban||{uraian:{},match:{},drag:{},fotoUraian:{}}));
+  demo.skorTerakhir = {
+    skorMatch:s.skorMatch,
+    skorDrag:s.skorDrag,
+    skorTotal:s.skorMatch+s.skorDrag,
+    benarMatch:s.benarMatch,
+    benarDrag:s.benarDrag,
+    totalPasang:s.totalPasang,
+    totalKotak:s.totalKotak,
+    waktu:new Date().toISOString()
+  };
+  if(otomatis){
+    alert('⏰ Waktu habis! Kuis demo otomatis dikumpulkan.');
+  }else{
+    alert('✅ Kuis demo selesai! Skor bisa dilihat di menu Kuis.');
+  }
+  kuisState=null;
+  renderDemo();
+  // Langsung buka tab kuis agar skor demo tampil
+  studentTab('kuis');
+  return;
+}
+
+/* =========================================================
+   MODE MURID — alur normal (sama seperti sebelumnya)
+   ========================================================= */
 let simpanSukses=false;
 
 try{
@@ -1633,6 +1754,60 @@ renderStudent();
 window.reviewKuis=async()=>{
 const section=$('studentSection');
 
+/* =========================================================
+   MODE DEMO — review pembahasan langsung terbuka (tanpa guru)
+   ========================================================= */
+if(demo.aktif){
+  const jawabanDemo = demo.jawabanKuis || {uraian:{},match:{},drag:{}};
+  const skorDemo = demo.skorTerakhir || {skorMatch:0,skorDrag:0,skorTotal:0};
+
+  let html='<div class="practice-area"><h3>📝 Review Jawaban Kuis Demo</h3>';
+  html+='<div class="demo-note">🧪 Mode Demo: pembahasan langsung ditampilkan. Uraian tidak dinilai (tidak ada guru di mode demo).</div>';
+  html+=`<div class="kuis-summary"><strong>Skor Match + Drag:</strong> <span class="kuis-score">${Math.round(skorDemo.skorTotal)}/40</span></div>`;
+
+  html+='<div class="detail-section"><h4>🔗 Menjodohkan</h4>';
+  kuisData.match.forEach((m,mi)=>{
+    html+=`<div style="background:#f8f2ff;border-radius:12px;padding:12px;margin-bottom:10px"><p style="font-size:12px;color:#6845ae;margin-bottom:8px">${esc(m.konteks)}</p>`;
+    m.pasangan.forEach((p,pi)=>{
+      const ans=(jawabanDemo.match[mi]||{})[pi]||'';
+      const ok=ans===p.answer;
+      const cls=!ans?'empty':(ok?'correct':'wrong');
+      html+=`<div class="detail-item ${cls}"><strong>${esc(p.term)}:</strong> ${esc(ans||'(kosong)')} ${ans?(ok?'✓':`✗ (benar: ${esc(p.answer)})`):''}</div>`;
+    });
+    html+=`<div class="detail-item empty" style="margin-top:8px"><strong>📖 Pembahasan:</strong> ${m.pembahasan}</div></div>`;
+  });
+  html+='</div>';
+
+  html+='<div class="detail-section"><h4>🧩 Drag</h4>';
+  kuisData.drag.forEach((d,i)=>{
+    const ans=jawabanDemo.drag[i]||'';
+    const ok=ans===d.answer;
+    const cls=!ans?'empty':(ok?'correct':'wrong');
+    html+=`<div class="detail-item ${cls}"><strong>Soal ${i+1}:</strong> ${esc(d.q)}<br>Jawabanmu: ${ans||'(kosong)'} ${ans?(ok?'✓':`✗ (benar: ${d.answer})`):''}<br><strong style="color:#23866b">📖 Pembahasan:</strong> ${d.pembahasan}</div>`;
+  });
+  html+='</div>';
+
+  html+='<div class="detail-section"><h4>✍️ Uraian</h4>';
+  kuisData.uraian.forEach((u,i)=>{
+    const ans=(jawabanDemo.uraian&&jawabanDemo.uraian[i])||'';
+    const fotoData=jawabanDemo.fotoUraian && jawabanDemo.fotoUraian[i];
+    let fotoArr=[];
+    if(typeof fotoData==='string') fotoArr=[fotoData];
+    else if(Array.isArray(fotoData)) fotoArr=fotoData;
+    const fotoHTML=fotoArr.length?`<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${fotoArr.map(f=>`<a href="${f}" target="_blank"><img src="${f}" style="max-width:140px;max-height:140px;border-radius:6px;border:2px solid #e8def8"></a>`).join('')}</div>`:'';
+    html+=`<div class="detail-item empty"><strong>Soal ${i+1}:</strong> ${esc(u.q)}<br><em>Jawabanmu:</em> ${esc(ans||'(kosong)')}${fotoHTML}<br><span style="background:#e8f1fb;color:#2f4f7a;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:700">Mode demo: uraian tidak dinilai</span><br><strong style="color:#23866b">📖 Pembahasan:</strong> ${u.a}</div>`;
+  });
+  html+='</div>';
+
+  html+='<button class="practice-btn" onclick="studentTab(\'kuis\')">← Kembali ke Kuis</button></div>';
+  section.innerHTML=html;
+  renderKaTeX(section);
+  return;
+}
+
+/* =========================================================
+   MODE MURID — review normal
+   ========================================================= */
 let feedbackSudah=false;
 try{
 const fbs=await getDocs(query(collection(db,'feedback_soal'),where('studentNama','==',student.nama),where('studentKode','==',student.kode)));
@@ -2085,8 +2260,7 @@ modal.remove();
 });
 }catch(e){ alert(errText(e)); }
 };
-
-/* ===== REKONSTRUKSI: FORM FEEDBACK ===== */
+  /* ===== REKONSTRUKSI: FORM FEEDBACK ===== */
 window.bukaFormFeedback=async(nama,kode,classId,progresData)=>{
 const modal=document.createElement('div');
 modal.className='modal show';
