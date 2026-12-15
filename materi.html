@@ -415,6 +415,7 @@ button{cursor:pointer}
 
 </div>
 </div>
+
 <!-- ============================================================
      MATERI B — KEJADIAN MAJEMUK
      ============================================================ -->
@@ -458,6 +459,24 @@ button{cursor:pointer}
 <button class="m-secondary" id="mB1ResetDiagram">Ulangi dari awal</button>
 </div>
 <div class="m-venn-step" id="mB1DiagramText" aria-live="polite">Tekan "Amati diagram" untuk memulai Pengamatan 1.</div>
+</div>
+</section>
+
+<!-- TAMBAHAN CONTOH SOAL B1 -->
+<section class="m-panel">
+<h2>Contoh Soal & Pembahasan</h2>
+<div class="m-visual">
+  <p>Sebuah dadu dilempar satu kali. Berapakah peluang munculnya mata dadu angka 2 atau angka 5?</p>
+  <p><strong>Diketahui:</strong></p>
+  <p>Ruang sampel \( S = \{1, 2, 3, 4, 5, 6\} \), maka \( n(S) = 6 \).</p>
+  <p>Kejadian A = muncul angka 2, maka \( A = \{2\} \) dan \( n(A) = 1 \).</p>
+  <p>Kejadian B = muncul angka 5, maka \( B = \{5\} \) dan \( n(B) = 1 \).</p>
+  <p>Karena tidak ada mata dadu yang bernilai 2 sekaligus 5, maka \( A \cap B = \emptyset \) (saling lepas).</p>
+  <p><strong>Penyelesaian:</strong></p>
+  <div class="m-math">\( P(A) = \dfrac{1}{6} \)</div>
+  <div class="m-math">\( P(B) = \dfrac{1}{6} \)</div>
+  <div class="m-math">\( P(A \cup B) = P(A) + P(B) = \dfrac{1}{6} + \dfrac{1}{6} = \dfrac{2}{6} = \dfrac{1}{3} \)</div>
+  <p><strong>Jadi, peluang muncul angka 2 atau 5 adalah \( \dfrac{1}{3} \).</strong></p>
 </div>
 </section>
 
@@ -508,6 +527,26 @@ button{cursor:pointer}
 <button class="m-secondary" id="mB2Reset">Ulangi</button>
 </div>
 <div class="m-venn-step" id="mB2DiagramText" aria-live="polite">Tekan "Mulai animasi" untuk melihat kedua kejadian bergerak hingga beririsan.</div>
+</div>
+</section>
+
+<!-- TAMBAHAN CONTOH SOAL B2 -->
+<section class="m-panel">
+<h2>Contoh Soal & Pembahasan</h2>
+<div class="m-visual">
+  <p>Sebuah kartu diambil secara acak dari satu set kartu bridge (52 kartu). Berapakah peluang terambilnya kartu As atau kartu berwarna Merah?</p>
+  <p><strong>Diketahui:</strong></p>
+  <p>\( n(S) = 52 \).</p>
+  <p>Kejadian A = terambil kartu As, maka \( n(A) = 4 \).</p>
+  <p>Kejadian B = terambil kartu Merah, maka \( n(B) = 26 \).</p>
+  <p>Kejadian A dan B dapat terjadi bersamaan (As Merah), maka \( n(A \cap B) = 2 \).</p>
+  <p><strong>Penyelesaian:</strong></p>
+  <div class="m-math">\( P(A) = \dfrac{4}{52} \)</div>
+  <div class="m-math">\( P(B) = \dfrac{26}{52} \)</div>
+  <div class="m-math">\( P(A \cap B) = \dfrac{2}{52} \)</div>
+  <div class="m-math">\( P(A \cup B) = P(A) + P(B) - P(A \cap B) \)</div>
+  <div class="m-math">\( P(A \cup B) = \dfrac{4}{52} + \dfrac{26}{52} - \dfrac{2}{52} = \dfrac{28}{52} = \dfrac{7}{13} \)</div>
+  <p><strong>Jadi, peluang terambil kartu As atau Merah adalah \( \dfrac{7}{13} \).</strong></p>
 </div>
 </section>
 
@@ -568,6 +607,22 @@ button{cursor:pointer}
 <h3>Riwayat Percobaan</h3>
 <div id="mBIndHistory" class="m-independent-history">Belum ada percobaan.</div>
 <p class="m-note">Tanda ✓ menunjukkan percobaan ketika koin menunjukkan Gambar dan dadu menunjukkan angka 6 secara bersamaan.</p>
+</div>
+</section>
+
+<!-- TAMBAHAN CONTOH SOAL B3 -->
+<section class="m-panel">
+<h2>Contoh Soal & Pembahasan</h2>
+<div class="m-visual">
+  <p>Sebuah koin dilempar dan sebuah dadu dilempar secara bersamaan. Berapakah peluang munculnya sisi Angka pada koin dan mata dadu bilangan prima?</p>
+  <p><strong>Diketahui:</strong></p>
+  <p>Kejadian A = muncul sisi Angka pada koin, maka \( P(A) = \dfrac{1}{2} \).</p>
+  <p>Kejadian B = muncul mata dadu prima (2, 3, 5), maka \( P(B) = \dfrac{3}{6} = \dfrac{1}{2} \).</p>
+  <p>Karena hasil lemparan koin tidak memengaruhi hasil lemparan dadu, kedua kejadian saling bebas.</p>
+  <p><strong>Penyelesaian:</strong></p>
+  <div class="m-math">\( P(A \cap B) = P(A) \times P(B) \)</div>
+  <div class="m-math">\( P(A \cap B) = \dfrac{1}{2} \times \dfrac{1}{2} = \dfrac{1}{4} \)</div>
+  <p><strong>Jadi, peluang muncul sisi Angka pada koin dan mata dadu prima adalah \( \dfrac{1}{4} \) atau \( 25\% \).</strong></p>
 </div>
 </section>
 
@@ -718,7 +773,7 @@ button{cursor:pointer}
 <div class="m-result" id="mB4Result" aria-live="polite"></div>
 </section>
 </section>
-
+   
 <!-- ===== KESIMPULAN AKHIR ===== -->
 <section class="m-panel" id="mBFinalConclusion" hidden>
 <span class="m-badge">Kesimpulan Akhir</span>
@@ -1713,4 +1768,3 @@ if(document.getElementById("materiC")){
 </script>
 
 </body>
-</html>
