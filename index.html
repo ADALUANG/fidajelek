@@ -236,7 +236,6 @@ h1{font-size:45px}
 }
 </style>
 </head>
-
 <body>
 
 <div id="landing">
@@ -666,8 +665,7 @@ window.teacherDeleteClass=async id=>{
 if(!confirm('Hapus kelas ini?'))return;
 try{await deleteDoc(doc(db,'classes',id));await loadClasses();}catch(e){alert(errText(e));}
 };
-
-/* ================= MURID ================= */
+  /* ================= MURID ================= */
 
 async function renderStudent(){
 showShell(student.nama+' · Murid · Kelas '+student.kode);
@@ -807,16 +805,8 @@ result.scrollIntoView({behavior:'smooth',block:'start'});
 $('latihanCheck').disabled=true;
 renderKaTeX(result);
 };
-/* ================= KUIS — REVISI PECAHAN VERTIKAL + FOTO URAIAN ================= */
 
-/*
-CATATAN FORMAT:
-- Field `answer` (match & drag) = PLAIN TEXT (dipakai di <select> / dicocokkan).
-- Field `choices` (drag) = LaTeX untuk display vertikal.
-- Field `choicesPlain` = plain text untuk data-val (cadangan).
-- Field `term` / `q` / `pembahasan` = pakai \\( ... \\) dengan \\dfrac untuk vertikal.
-- FITUR BARU: foto uraian (base64) disimpan di jawaban.fotoUraian[soalIdx] = [b64_1, b64_2].
-*/
+/* ================= KUIS — DATA & HELPER ================= */
 
 const kuisData={
 match:[
@@ -844,12 +834,10 @@ uraian:[
 
 const BOBOT={match:20,drag:20,uraian:60};
 const KUIS_DURASI_MENIT=45;
-
-/* ===== KONFIG FOTO URAIAN ===== */
-const FOTO_MAX=2;                 // maks 2 foto per soal
-const FOTO_MAX_BYTES=180*1024;    // 180KB base64 per foto (aman dari limit 1MB)
-const FOTO_MAX_DIM=600;           // resize maks 600px
-const FOTO_QUALITY=0.45;          // kompresi JPEG
+const FOTO_MAX=2;
+const FOTO_MAX_BYTES=180*1024;
+const FOTO_MAX_DIM=600;
+const FOTO_QUALITY=0.45;
 
 let kuisState=null;
 let kuisTimer=null;
@@ -891,9 +879,7 @@ const skorDrag=(benarDrag/totalKotak)*BOBOT.drag;
 return {benarMatch,benarDrag,totalPasang,totalKotak,skorMatch,skorDrag};
 }
 
-function mulaiTimer(){
-mulaiTimerDenganSisa(KUIS_DURASI_MENIT*60);
-}
+function mulaiTimer(){ mulaiTimerDenganSisa(KUIS_DURASI_MENIT*60); }
 
 function mulaiTimerDenganSisa(detik){
 hentikanTimer();
@@ -911,10 +897,7 @@ kumpulkanKuis(true);
 }
 
 function hentikanTimer(){
-if(kuisTimer){
-clearInterval(kuisTimer);
-kuisTimer=null;
-}
+if(kuisTimer){ clearInterval(kuisTimer); kuisTimer=null; }
 }
 
 function updateTimerDisplay(){
@@ -929,10 +912,7 @@ else if(kuisWaktuSisa<=300) el.classList.add('warning');
 }
 
 function hentikanMonitor(){
-if(monitorUnsubscribe){
-monitorUnsubscribe();
-monitorUnsubscribe=null;
-}
+if(monitorUnsubscribe){ monitorUnsubscribe(); monitorUnsubscribe=null; }
 }
 
 /* ===== FOTO URAIAN: helper ===== */
@@ -976,24 +956,17 @@ window.uploadFotoUraian=async(event,idx)=>{
 const files=[...event.target.files];
 if(!files.length)return;
 if(!kuisState.jawaban.fotoUraian) kuisState.jawaban.fotoUraian={};
-
 let arr=getFotoUraian(idx);
 const sisa=FOTO_MAX-arr.length;
 if(sisa<=0){alert(`Maksimal ${FOTO_MAX} foto per soal. Hapus dulu yang lama.`);event.target.value='';return;}
 if(files.length>sisa) alert(`Hanya ${sisa} foto bisa ditambahkan (maks ${FOTO_MAX}).`);
-
 const baru=files.slice(0,sisa);
 for(const f of baru){
 if(!f.type.startsWith('image/')){alert(`${f.name} bukan gambar.`);continue;}
 try{
 let b64=await kompresFoto(f);
-if(b64.length>FOTO_MAX_BYTES){
-b64=await kompresFoto(f,500,0.35);
-}
-if(b64.length>FOTO_MAX_BYTES){
-alert('Foto terlalu besar setelah kompres, lewati. Coba foto lain.');
-continue;
-}
+if(b64.length>FOTO_MAX_BYTES){ b64=await kompresFoto(f,500,0.35); }
+if(b64.length>FOTO_MAX_BYTES){ alert('Foto terlalu besar setelah kompres, lewati.'); continue; }
 arr.push(b64);
 }catch(e){console.warn(e);alert('Gagal proses foto: '+e.message);}
 }
@@ -1041,12 +1014,9 @@ data.startedAt=serverTimestamp();
 data.kuisDurasiMenit=KUIS_DURASI_MENIT;
 }
 await setDoc(doc(db,'progres_soal',docId),data,{merge:true});
-}catch(e){
-console.error('Gagal simpan live:',e);
+}catch(e){ console.error('Gagal simpan live:',e); }
 }
-}
-
-window.renderKuisMenu=async()=>{
+  window.renderKuisMenu=async()=>{
 const section=$('studentSection');
 
 let prevDoc=null;
@@ -1067,7 +1037,6 @@ if(fbs.size) feedbackData=fbs.docs[0].data();
 
 if(prevDoc && prevDoc.selesaiKuis){
 const total=Math.round(prevDoc.skorTotal||0);
-const predikat=getPredikat(total);
 const totalPasang=kuisData.match.reduce((s,m)=>s+m.pasangan.length,0);
 const totalKotak=kuisData.drag.length;
 const benarMatch=prevDoc.benarMatch||0;
@@ -1078,9 +1047,7 @@ let nilaiTertinggi=null;
 let percobaanTertinggi=0;
 try{
 const kandidat=[];
-if(prevDoc && (prevDoc.uraianDinilai===true || (prevDoc.skorUraian!==undefined && prevDoc.skorUraian!==null && prevDoc.skorUraian>0))){
-kandidat.push(prevDoc.skorTotal||0);
-}
+if(uraianDinilai) kandidat.push(prevDoc.skorTotal||0);
 const rs=await getDocs(query(
 collection(db,'riwayat_soal'),
 where('studentNama','==',student.nama),
@@ -1089,7 +1056,6 @@ where('studentKode','==',student.kode)
 const riwayat=rs.docs.map(d=>d.data());
 const sudahDinilai=riwayat.filter(r=>r.uraianDinilai===true || (r.skorUraian!==undefined && r.skorUraian!==null && r.skorUraian>0));
 sudahDinilai.forEach(r=>kandidat.push(r.skorTotal!=null ? r.skorTotal : (r.skor||0)));
-
 if(kandidat.length){
 nilaiTertinggi=Math.max(...kandidat);
 percobaanTertinggi=kandidat.length;
@@ -1098,7 +1064,7 @@ percobaanTertinggi=kandidat.length;
 
 nilaiTertinggiHTML=`<div class="kuis-summary" style="background:#e8f4ff;border-left-color:#3976d3">
 <strong>🏆 Nilai Tertinggi Kamu:</strong>
-${nilaiTertinggi!==null 
+${nilaiTertinggi!==null
   ? `<div class="kuis-score" style="color:#3976d3">${Math.round(nilaiTertinggi)}/100</div>
      <span class="kuis-predikat ${getPredikat(nilaiTertinggi).kelas}">Predikat ${getPredikat(nilaiTertinggi).label}</span>
      <p style="margin-top:8px;font-size:12px;color:#4a3f6b">Diambil dari ${percobaanTertinggi} percobaan yang uraiannya sudah dinilai guru.</p>`
@@ -1154,11 +1120,11 @@ feedbackHTML=`<div class="feedback-panel"><strong>💬 Feedback dari guru:</stro
 
 section.innerHTML=`<div class="practice-area">
 <h3>Kuis Peluang</h3>
-<p class="muted">Kuis terdiri dari 5 soal menjodohkan, 5 soal drag, dan 5 soal uraian. Total 15 soal. Kuis dinilai. Waktu: ${KUIS_DURASI_MENIT} menit untuk seluruh kuis.</p>
+<p class="muted">Kuis terdiri dari 5 soal menjodohkan, 5 soal drag, dan 5 soal uraian. Total 15 soal. Waktu: ${KUIS_DURASI_MENIT} menit untuk seluruh kuis.</p>
 ${statusHTML}
 ${feedbackHTML}
 <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
-${prevDoc && prevDoc.selesaiKuis 
+${prevDoc && prevDoc.selesaiKuis
   ? `<button class="practice-btn" onclick="mulaiKuis()">🔄 Ulangi Kuis (nilai tertinggi diambil)</button>
      <button class="practice-btn secondary" onclick="reviewKuisTerakhir()">📝 Review Jawaban</button>
      <button class="practice-btn secondary" onclick="reviewRiwayatMurid()">📜 Riwayat Nilai</button>`
@@ -1350,9 +1316,9 @@ bodyHTML=konteksHTML+pasanganHTML;
 const pairs=kuisState.dragChoicesShuffled[s.idx];
 const val=kuisState.jawaban.drag[s.idx]||'';
 bodyHTML=`<h4>${esc(s.q)}</h4>
-<p class="muted" style="font-size:12px;margin:8px 0">💡 <strong>Seret</strong> pilihan ke kotak di bawah (drag & drop). Klik tidak berfungsi.</p>
+<p class="muted" style="font-size:12px;margin:8px 0">💡 <strong>Seret</strong> pilihan ke kotak di bawah (drag & drop).</p>
 <div class="kuis-drag-items" id="dragItems">
-${pairs.map(p=>`<div class="kuis-drag-item ${val===p.latex?'selected':''}" data-val="${esc(p.latex)}" data-plain="${esc(p.plain)}" draggable="true" ondragstart="mulaiDragKuis(event,this)">${p.latex}</div>`).join('')}
+${pairs.map(p=>`<div class="kuis-drag-item ${val===p.latex?'selected':''}" data-val="${esc(p.latex)}" data-plain="${esc(p.plain)}" draggable="true" ondragstart="mulaiDragKuis(event,this)" ondragend="cleanupDragState()">${p.latex}</div>`).join('')}
 </div>
 <div class="kuis-drop-zone ${val?'filled':''}" id="kuisDropZone" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="jatuhkanDragKuis(event,this)">${val?val:'🎯 Seret pilihan ke sini'}</div>
 ${val?'<button class="practice-btn secondary" style="font-size:12px;padding:6px 12px" onclick="kosongkanDropKuis()">Kosongkan kotak</button>':''}`;
@@ -1394,7 +1360,7 @@ ${bodyHTML}
 <button class="practice-btn secondary" onclick="kuisPrev()" ${kuisState.index===0?'disabled':''}>← Sebelumnya</button>
 <button class="practice-btn" onclick="kuisNext()" id="kuisNextBtn">${kuisState.index===total-1?'Kumpulkan Kuis':'Berikutnya →'}</button>
 </div>
-<p class="muted" style="margin-top:12px;font-size:12px">Jawaban tersimpan otomatis. Waktu total 45 menit untuk seluruh kuis.</p>
+<p class="muted" style="margin-top:12px;font-size:12px">Jawaban tersimpan otomatis. Waktu total ${KUIS_DURASI_MENIT} menit untuk seluruh kuis.</p>
 </div>`;
 renderKaTeX(section);
 
@@ -1419,96 +1385,114 @@ setupTouchDrag();
 updateTimerDisplay();
 }
 
-/* ===== DRAG & DROP MURNI ===== */
+/* ===== DRAG & DROP MURNI (REVISI ANTI-BUG) ===== */
 
-let draggedItem=null;
+let draggedItem = null;
+let touchState = null;
 
-window.mulaiDragKuis=(event,el)=>{
-draggedItem=el;
-el.classList.add('dragging');
-event.dataTransfer.setData('text/plain',el.dataset.val);
-event.dataTransfer.effectAllowed='move';
+function cleanupDragState(){
+  if(draggedItem){
+    draggedItem.classList.remove('dragging');
+    draggedItem = null;
+  }
+  if(touchState){
+    if(touchState.ghost) touchState.ghost.remove();
+    if(touchState.item) touchState.item.classList.remove('dragging');
+    touchState = null;
+  }
+  const zone = document.getElementById('kuisDropZone');
+  if(zone) zone.classList.remove('dragover');
+}
+window.cleanupDragState = cleanupDragState;
+
+window.mulaiDragKuis = (event, el) => {
+  draggedItem = el;
+  el.classList.add('dragging');
+  try{
+    event.dataTransfer.setData('text/plain', el.dataset.val);
+    event.dataTransfer.effectAllowed = 'move';
+  }catch(_){}
 };
 
-window.jatuhkanDragKuis=(event,zone)=>{
-event.preventDefault();
-zone.classList.remove('dragover');
-if(!draggedItem) return;
-const s=kuisState.soal[kuisState.index];
-const val=draggedItem.dataset.val;
-kuisState.jawaban.drag[s.idx]=val;
-draggedItem.classList.remove('dragging');
-draggedItem=null;
-renderKuisSoal();
+window.jatuhkanDragKuis = (event, zone) => {
+  event.preventDefault();
+  zone.classList.remove('dragover');
+  if(!draggedItem) return;
+  const s = kuisState.soal[kuisState.index];
+  if(!s || s.jenis !== 'drag') { cleanupDragState(); return; }
+  kuisState.jawaban.drag[s.idx] = draggedItem.dataset.val;
+  cleanupDragState();
+  renderKuisSoal();
+  simpanProgresLive();
 };
 
-window.kosongkanDropKuis=()=>{
-const s=kuisState.soal[kuisState.index];
-kuisState.jawaban.drag[s.idx]='';
-renderKuisSoal();
+window.kosongkanDropKuis = () => {
+  const s = kuisState.soal[kuisState.index];
+  if(!s) return;
+  kuisState.jawaban.drag[s.idx] = '';
+  renderKuisSoal();
+  simpanProgresLive();
 };
+
+document.addEventListener('dragend', () => { cleanupDragState(); });
 
 function setupTouchDrag(){
-const items=document.querySelectorAll('.kuis-drag-item');
-const zone=document.getElementById('kuisDropZone');
-if(!zone) return;
+  const items = document.querySelectorAll('.kuis-drag-item');
+  const zone = document.getElementById('kuisDropZone');
+  if(!zone) return;
 
-let touchItem=null;
-let touchGhost=null;
+  items.forEach(item => {
+    if(item.dataset.touchBound === '1') return;
+    item.dataset.touchBound = '1';
 
-items.forEach(item=>{
-item.addEventListener('touchstart',(e)=>{
-touchItem=item;
-item.classList.add('dragging');
-const rect=item.getBoundingClientRect();
-touchGhost=item.cloneNode(true);
-touchGhost.style.position='fixed';
-touchGhost.style.left=rect.left+'px';
-touchGhost.style.top=rect.top+'px';
-touchGhost.style.width=rect.width+'px';
-touchGhost.style.pointerEvents='none';
-touchGhost.style.opacity='0.85';
-touchGhost.style.zIndex='9999';
-touchGhost.style.transform='scale(1.1)';
-document.body.appendChild(touchGhost);
-},{passive:true});
+    item.addEventListener('touchstart', (e) => {
+      if(e.touches.length > 1) return;
+      const t = e.touches[0];
+      touchState = { item, ghost: null, startX: t.clientX, startY: t.clientY, moved: false };
+      item.classList.add('dragging');
+      const rect = item.getBoundingClientRect();
+      const ghost = item.cloneNode(true);
+      ghost.style.cssText = `position:fixed;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;pointer-events:none;opacity:.85;z-index:9999;transform:scale(1.1)`;
+      document.body.appendChild(ghost);
+      touchState.ghost = ghost;
+    }, { passive: true });
 
-item.addEventListener('touchmove',(e)=>{
-if(!touchItem) return;
-e.preventDefault();
-const touch=e.touches[0];
-if(touchGhost){
-touchGhost.style.left=(touch.clientX-touchGhost.offsetWidth/2)+'px';
-touchGhost.style.top=(touch.clientY-touchGhost.offsetHeight/2)+'px';
+    item.addEventListener('touchmove', (e) => {
+      if(!touchState || touchState.item !== item) return;
+      e.preventDefault();
+      const t = e.touches[0];
+      touchState.moved = true;
+      if(touchState.ghost){
+        touchState.ghost.style.left = (t.clientX - touchState.ghost.offsetWidth/2) + 'px';
+        touchState.ghost.style.top  = (t.clientY - touchState.ghost.offsetHeight/2) + 'px';
+      }
+      const zr = zone.getBoundingClientRect();
+      const inside = t.clientX >= zr.left && t.clientX <= zr.right &&
+                     t.clientY >= zr.top  && t.clientY <= zr.bottom;
+      zone.classList.toggle('dragover', inside);
+    }, { passive: false });
+
+    const endHandler = (e) => {
+      if(!touchState || touchState.item !== item) return;
+      const t = e.changedTouches[0];
+      const zr = zone.getBoundingClientRect();
+      const inside = t.clientX >= zr.left && t.clientX <= zr.right &&
+                     t.clientY >= zr.top  && t.clientY <= zr.bottom;
+      const s = kuisState.soal[kuisState.index];
+      let dropped = false;
+      if(inside && s && s.jenis === 'drag'){
+        kuisState.jawaban.drag[s.idx] = item.dataset.val;
+        dropped = true;
+      }
+      cleanupDragState();
+      if(dropped){ renderKuisSoal(); simpanProgresLive(); }
+    };
+
+    item.addEventListener('touchend', endHandler);
+    item.addEventListener('touchcancel', endHandler);
+  });
 }
-const zoneRect=zone.getBoundingClientRect();
-if(touch.clientX>=zoneRect.left && touch.clientX<=zoneRect.right &&
-touch.clientY>=zoneRect.top && touch.clientY<=zoneRect.bottom){
-zone.classList.add('dragover');
-}else{
-zone.classList.remove('dragover');
-}
-},{passive:false});
-
-item.addEventListener('touchend',(e)=>{
-if(!touchItem) return;
-const touch=e.changedTouches[0];
-const zoneRect=zone.getBoundingClientRect();
-if(touch.clientX>=zoneRect.left && touch.clientX<=zoneRect.right &&
-touch.clientY>=zoneRect.top && touch.clientY<=zoneRect.bottom){
-const s=kuisState.soal[kuisState.index];
-kuisState.jawaban.drag[s.idx]=touchItem.dataset.val;
-}
-if(touchGhost){touchGhost.remove();touchGhost=null;}
-touchItem.classList.remove('dragging');
-touchItem=null;
-zone.classList.remove('dragover');
-renderKuisSoal();
-});
-});
-}
-
-window.kuisPrev=()=>{
+  window.kuisPrev=()=>{
 if(kuisState.index>0){
 kuisState.index--;
 renderKuisSoal();
@@ -1839,7 +1823,6 @@ const progresText=p.selesaiKuis
     ? `📖 Soal ${Math.min(ci+1,ts)} dari ${ts}`
     : '—');
 
-// Cek apakah ada foto uraian
 const fotoUraian=p.jawabanKuis && p.jawabanKuis.fotoUraian;
 let adaFoto=false;
 if(fotoUraian){
@@ -1907,7 +1890,6 @@ return tb-ta;
 
 const jawaban=p.jawabanKuis||{};
 
-/* ===== URAIAN: TAMPILKAN TEKS + FOTO ===== */
 const uraianHTML=kuisData.uraian.map((u,i)=>{
 const ans=jawaban.uraian && jawaban.uraian[i] ? esc(jawaban.uraian[i]) : '(belum dijawab)';
 const fotoData=jawaban.fotoUraian && jawaban.fotoUraian[i];
@@ -2003,7 +1985,7 @@ modal.querySelector('#closeDetail').addEventListener('click',()=>modal.remove())
 modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});
 }
 
-/* ===== FUNGSI: Nilai Uraian per Percobaan (dari Riwayat) — LIHAT FOTO ===== */
+/* ===== Fungsi Nilai Uraian per Percobaan (dari Riwayat) ===== */
 window.bukaNilaiUraianRiwayat=async(riwayatId,nama,kode)=>{
 try{
 const rd=await getDoc(doc(db,'riwayat_soal',riwayatId));
@@ -2016,199 +1998,196 @@ modal.className='modal show';
 modal.innerHTML=`
 <div class="modal-card" style="max-width:640px">
 <h2>✍️ Nilai Uraian — Percobaan ${r.at?.toDate?r.at.toDate().toLocaleString('id-ID',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}):''}</h2>
-<p style="font-size:13px;color:#8984a5;margin-bottom:14px">Skor saat ini: ${Math.round(r.skorTotal!=null?r.skorTotal:(r.skor||0))}/100 · Match: ${Math.round(r.skorMatch||0)}/20 · Drag: ${Math.round(r.skorDrag||0)}/20</p>
-<div style="background:#f8f2ff;border-radius:12px;padding:14px;margin-bottom:14px;max-height:400px;overflow-y:auto">
-<h4 style="color:#6845ae;margin:0 0 10px">Jawaban Uraian Murid:</h4>
-${kuisData.uraian.map((u,i)=>{
-const ans=jawaban.uraian && jawaban.uraian[i] ? jawaban.uraian[i] : '(kosong)';
+<p style="font-size:13px;color:#8984a5;margin-bottom:14px">Skor saat ini: <strong>${Math.round(r.skorTotal!=null?r.skorTotal:(r.skor||0))}/100</strong></p>
+<div id="nilaiUraianList"></div>
+<p class="message" id="nilaiMsg"></p>
+<div style="display:flex;gap:10px;margin-top:14px">
+<button class="submit" id="nilaiSave" style="flex:1">Simpan Nilai</button>
+<button class="secondary" id="nilaiCancel" style="flex:1">Batal</button>
+</div>
+</div>`;
+document.body.appendChild(modal);
+
+const listEl=modal.querySelector('#nilaiUraianList');
+const nilaiLama=r.skorUraianPerSoal||{};
+
+listEl.innerHTML=kuisData.uraian.map((u,i)=>{
+const ans=jawaban.uraian && jawaban.uraian[i] ? esc(jawaban.uraian[i]) : '(tidak dijawab)';
 const fotoData=jawaban.fotoUraian && jawaban.fotoUraian[i];
 let fotoArr=[];
 if(typeof fotoData==='string') fotoArr=[fotoData];
 else if(Array.isArray(fotoData)) fotoArr=fotoData;
-
-const fotoHTML=fotoArr.length?`
-<div style="margin:6px 0;display:flex;flex-wrap:wrap;gap:6px">
-${fotoArr.map(f=>`<a href="${f}" target="_blank"><img src="${f}" style="max-width:150px;max-height:150px;border-radius:6px;border:2px solid #e8def8;cursor:zoom-in" title="Klik untuk perbesar"></a>`).join('')}
-</div>`:'';
-
-return `<div style="margin-bottom:14px;padding:10px;background:white;border-radius:8px">
-<strong style="font-size:13px">Soal ${i+1}:</strong> ${esc(u.q)}
-<p style="font-size:12px;color:#4a3f6b;margin:6px 0;padding:8px;background:#fcfaff;border-radius:6px"><em>Jawaban teks:</em> ${esc(ans)}</p>
-${fotoHTML}
-<label style="font-size:12px;font-weight:700">Nilai (0–12):</label>
-<input type="number" class="skor-uraian-riwayat" data-i="${i}" min="0" max="12" step="1" value="${r.skorUraianPerSoal && r.skorUraianPerSoal[i]!==undefined ? r.skorUraianPerSoal[i] : 0}" style="width:100px;padding:6px;border:2px solid #e6def4;border-radius:6px;font-family:Nunito,sans-serif">
+const fotoHTML=fotoArr.length
+  ? `<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${fotoArr.map(f=>`<a href="${f}" target="_blank"><img src="${f}" style="max-width:120px;max-height:120px;border-radius:6px;border:2px solid #e8def8"></a>`).join('')}</div>`
+  : '';
+const val=nilaiLama[i]!==undefined ? nilaiLama[i] : '';
+return `<div class="question-card">
+<div class="question-number">URAIAN ${i+1}</div>
+<h4>${esc(u.q)}</h4>
+<p style="font-size:13px;color:#4a3f6b;background:#fff;padding:10px;border-radius:8px;margin-bottom:10px"><strong>Jawaban murid:</strong> ${ans}${fotoHTML}</p>
+<label style="font-size:12px;font-weight:800;display:block;margin-bottom:4px">Skor (0–12):</label>
+<input type="number" min="0" max="12" step="1" value="${val}" data-uraian-idx="${i}" class="nilai-uraian-input" style="width:100%;padding:10px;border:2px solid #e8def8;border-radius:8px;font-family:Nunito,sans-serif">
 </div>`;
-}).join('')}
-</div>
-<button class="submit" id="simpanNilaiRiwayat">Simpan Nilai Uraian</button>
-<p class="message" id="msgNilaiRiwayat"></p>
-<div style="display:flex;justify-content:flex-end;margin-top:14px">
-<button class="secondary" id="closeNilaiRiwayat" style="padding:10px 20px">Tutup</button>
-</div>
-</div>`;
-document.body.appendChild(modal);
-renderKaTeX(modal);
+}).join('');
+renderKaTeX(listEl);
 
-modal.querySelector('#closeNilaiRiwayat').addEventListener('click',()=>modal.remove());
+modal.querySelector('#nilaiCancel').addEventListener('click',()=>modal.remove());
 modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});
 
-modal.querySelector('#simpanNilaiRiwayat').addEventListener('click',async()=>{
-const inputs=modal.querySelectorAll('.skor-uraian-riwayat');
-const perSoal={};
-let total=0;
-inputs.forEach(inp=>{
-const i=Number(inp.dataset.i);
-const v=Math.max(0,Math.min(12,Number(inp.value)||0));
-perSoal[i]=v;
-total+=v;
-});
+modal.querySelector('#nilaiSave').addEventListener('click',async()=>{
+const msg=modal.querySelector('#nilaiMsg');
+const inputs=[...modal.querySelectorAll('.nilai-uraian-input')];
+const skorPerSoal={};
+let totalUraian=0;
+for(const inp of inputs){
+const idx=Number(inp.dataset.uraianIdx);
+let v=Number(inp.value);
+if(isNaN(v)||v<0) v=0;
+if(v>12) v=12;
+skorPerSoal[idx]=v;
+totalUraian+=v;
+}
+if(totalUraian>60) totalUraian=60;
 const skorMatch=r.skorMatch||0;
 const skorDrag=r.skorDrag||0;
-const skorUraian=total;
-const skorTotal=skorMatch+skorDrag+skorUraian;
+const skorTotal=Math.round(skorMatch+skorDrag+totalUraian);
+msg.textContent='Menyimpan...';
 try{
-modal.querySelector('#simpanNilaiRiwayat').disabled=true;
 await updateDoc(doc(db,'riwayat_soal',riwayatId),{
-skorUraian,skorUraianPerSoal:perSoal,skorTotal,
+skorUraianPerSoal:skorPerSoal,
+skorUraian:totalUraian,
+skorTotal,
 skor:skorTotal,
 uraianDinilai:true,
-updatedAt:serverTimestamp()
+dinilaiAt:serverTimestamp()
 });
-try{
-const docId=`${r.studentKode}_${r.studentNama.replace(/\s+/g,'_')}`;
-const pDoc=await getDoc(doc(db,'progres_soal',docId));
-if(pDoc.exists()){
-const pData=pDoc.data();
-if(pData.updatedAt && r.at && Math.abs(pData.updatedAt.toDate().getTime()-r.at.toDate().getTime()) < 5000){
-await updateDoc(doc(db,'progres_soal',docId),{
-skorUraian,skorUraianPerSoal:perSoal,skorTotal,
+
+const docId=`${kode}_${nama.replace(/\s+/g,'_')}`;
+const progRef=doc(db,'progres_soal',docId);
+const progSnap=await getDoc(progRef);
+if(progSnap.exists()){
+const pd=progSnap.data();
+const pm=pd.skorMatch||0;
+const pdr=pd.skorDrag||0;
+const baru=Math.round(pm+pdr+totalUraian);
+if((pd.skorTotal||0)<=baru || !pd.uraianDinilai){
+await updateDoc(progRef,{
+skorUraianPerSoal:skorPerSoal,
+skorUraian:totalUraian,
+skorTotal:baru,
 uraianDinilai:true,
 updatedAt:serverTimestamp()
 });
 }
 }
-}catch(e2){console.warn('Gagal update progres_soal:',e2);}
-
 modal.remove();
-
-const detailModal = document.querySelector('.modal.show');
-if(detailModal) detailModal.remove();
-
-const docId = `${r.studentKode}_${r.studentNama.replace(/\s+/g,'_')}`;
-const pDoc = await getDoc(doc(db,'progres_soal',docId));
-if(pDoc.exists()){
-const pData = {id:docId, ...pDoc.data()};
-bukaDetailKuis(pData);
-}
-
-alert('✅ Nilai uraian tersimpan! Skor percobaan ini: '+Math.round(skorTotal)+'/100.');
-
-if(document.getElementById('pilihKelasMonitor')){
-loadMonitorKelas(document.getElementById('pilihKelasMonitor').value);
-}
-
-}catch(e){
-modal.querySelector('#msgNilaiRiwayat').textContent=errText(e);
-modal.querySelector('#simpanNilaiRiwayat').disabled=false;
-}
+}catch(e){ msg.textContent=errText(e); }
 });
-}catch(e){
-alert(errText(e));
-}
+}catch(e){ alert(errText(e)); }
 };
 
-async function bukaFormFeedback(nama,kode,classId,progresList){
-const p=progresList.find(x=>x.studentNama===nama&&x.studentKode===kode);
-if(!p)return;
-const got=p.skorTotal||0;
-
-const fbs=await getDocs(query(collection(db,'feedback_soal'),where('studentNama','==',nama),where('studentKode','==',kode)));
-const oldText=fbs.size?fbs.docs[0].data().feedback:'';
-const oldId=fbs.size?fbs.docs[0].id:null;
-
+/* ===== REKONSTRUKSI: FORM FEEDBACK ===== */
+window.bukaFormFeedback=async(nama,kode,classId,progresData)=>{
 const modal=document.createElement('div');
 modal.className='modal show';
 modal.innerHTML=`
-<div class="modal-card" style="max-width:560px">
-<h2>Feedback untuk ${esc(nama)}</h2>
-<p style="font-size:13px;color:#8984a5;margin-bottom:14px">Kode: ${esc(kode)} · Skor: ${Math.round(got)}/100</p>
+<div class="modal-card" style="max-width:520px">
+<h2>💬 Feedback untuk ${esc(nama)}</h2>
+<p class="muted" style="margin-bottom:14px">Kode kelas: ${esc(kode)}</p>
 <div class="template-btns">
-<button data-tpl="pujian">🎉 Pujian</button>
-<button data-tpl="motivasi">💪 Motivasi</button>
-<button data-tpl="saran">📚 Saran</button>
-<button data-tpl="perbaikan">⚠️ Perbaikan</button>
+${Object.entries(TEMPLATE_FB).map(([k,v])=>
+`<button type="button" data-tpl="${k}">${k==='pujian'?'🎉':k==='motivasi'?'💪':k==='saran'?'📚':'⚠️'} ${k.charAt(0).toUpperCase()+k.slice(1)}</button>`
+).join('')}
 </div>
-<textarea id="fbText" style="width:100%;min-height:110px;padding:12px;border:2px solid #e6def4;border-radius:12px;font-family:Nunito,sans-serif;font-size:14px;resize:vertical" placeholder="Tulis feedback...">${esc(oldText)}</textarea>
+<textarea id="fbText" class="kuis-input" style="min-height:130px" placeholder="Tulis feedback..."></textarea>
+<p class="message" id="fbMsg"></p>
 <div style="display:flex;gap:10px;margin-top:14px">
 <button class="submit" id="fbSave" style="flex:1">Simpan Feedback</button>
-<button class="secondary" id="fbClose" style="flex:0 0 auto;padding:11px 20px">Batal</button>
+<button class="secondary" id="fbCancel" style="flex:1">Batal</button>
 </div>
-<p class="message" id="fbMsg"></p>
 </div>`;
 document.body.appendChild(modal);
-renderKaTeX(modal);
 
-modal.querySelector('#fbClose').addEventListener('click',()=>modal.remove());
-modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});
+let existing=null;
+try{
+const ex=await getDocs(query(
+collection(db,'feedback_soal'),
+where('studentNama','==',nama),
+where('studentKode','==',kode)
+));
+if(ex.size) existing=ex.docs[0];
+}catch(e){}
+
+const fbText=modal.querySelector('#fbText');
+if(existing) fbText.value=existing.data().feedback||'';
 
 modal.querySelectorAll('.template-btns button').forEach(b=>{
 b.addEventListener('click',()=>{
-modal.querySelector('#fbText').value=TEMPLATE_FB[b.dataset.tpl].replace('[nama]',nama);
+fbText.value=TEMPLATE_FB[b.dataset.tpl].replace('[nama]',nama);
 });
 });
 
+modal.querySelector('#fbCancel').addEventListener('click',()=>modal.remove());
+modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});
+
 modal.querySelector('#fbSave').addEventListener('click',async()=>{
-const text=modal.querySelector('#fbText').value.trim();
-if(!text){modal.querySelector('#fbMsg').textContent='Feedback tidak boleh kosong.';return;}
+const msg=modal.querySelector('#fbMsg');
+const text=fbText.value.trim();
+if(!text){ msg.textContent='Feedback wajib diisi.'; return; }
+msg.textContent='Menyimpan...';
 try{
-modal.querySelector('#fbSave').disabled=true;
-if(oldId){
-await updateDoc(doc(db,'feedback_soal',oldId),{feedback:text,createdAt:serverTimestamp()});
-}else{
-await addDoc(collection(db,'feedback_soal'),{
+const payload={
 studentNama:nama,
 studentKode:kode,
 classId,
-classOwnerUid:profile.uid,
 feedback:text,
 createdAt:serverTimestamp()
-});
-}
+};
+if(existing) await updateDoc(doc(db,'feedback_soal',existing.id),payload);
+else await addDoc(collection(db,'feedback_soal'),payload);
 modal.remove();
-}catch(e){
-modal.querySelector('#fbMsg').textContent=errText(e);
-modal.querySelector('#fbSave').disabled=false;
-}
+}catch(e){ msg.textContent=errText(e); }
 });
-}
+};
 
-window.feedbackMassal=async function(tpl){
+/* ===== REKONSTRUKSI: FEEDBACK MASSAL ===== */
+window.feedbackMassal=async(tplKey)=>{
 const checked=[...document.querySelectorAll('.cb-murid:checked')];
-if(!checked.length){alert('Centang minimal 1 murid.');return;}
-const text=prompt('Template feedback (bisa diedit):',TEMPLATE_FB[tpl]);
-if(!text)return;
-const classId=$('pilihKelasMonitor').value;
-let ok=0;
+if(!checked.length){ alert('Centang minimal 1 murid dulu.'); return; }
+const tpl=TEMPLATE_FB[tplKey];
+if(!tpl) return;
+
+const select=document.getElementById('pilihKelasMonitor');
+const classId=select ? select.value : null;
+if(!classId){ alert('Pilih kelas dulu.'); return; }
+
+const ok=confirm(`Kirim feedback "${tplKey}" ke ${checked.length} murid?`);
+if(!ok) return;
+
+let sukses=0;
 for(const cb of checked){
 const nama=cb.dataset.nama;
 const kode=cb.dataset.kode;
 try{
-const fbs=await getDocs(query(collection(db,'feedback_soal'),where('studentNama','==',nama),where('studentKode','==',kode)));
-const personal=text.replace('[nama]',nama);
-if(fbs.size){
-await updateDoc(doc(db,'feedback_soal',fbs.docs[0].id),{feedback:personal,createdAt:serverTimestamp()});
-}else{
-await addDoc(collection(db,'feedback_soal'),{
-studentNama:nama,studentKode:kode,classId,
-classOwnerUid:profile.uid,feedback:personal,createdAt:serverTimestamp()
-});
-}
-ok++;
-}catch(e){console.error(e);}
-}
-alert(`Feedback terkirim ke ${ok} murid.`);
+const ex=await getDocs(query(
+collection(db,'feedback_soal'),
+where('studentNama','==',nama),
+where('studentKode','==',kode)
+));
+const payload={
+studentNama:nama,
+studentKode:kode,
+classId,
+feedback:tpl.replace('[nama]',nama),
+createdAt:serverTimestamp()
 };
-
+if(ex.size) await updateDoc(doc(db,'feedback_soal',ex.docs[0].id),payload);
+else await addDoc(collection(db,'feedback_soal'),payload);
+sukses++;
+}catch(e){ console.warn('Gagal feedback',nama,e); }
+}
+alert(`Feedback terkirim ke ${sukses}/${checked.length} murid.`);
+};
 </script>
 </body>
 </html>
